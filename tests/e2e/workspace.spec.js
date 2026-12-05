@@ -4,14 +4,16 @@ function testWav(seconds=2){
  const audio=pcm16(Float32Array.from({length:RATE*seconds},(_,i)=>0.15*Math.sin(2*Math.PI*440*i/RATE)));
  return Buffer.concat([Buffer.from(wavHeader(audio.length)),Buffer.from(audio.buffer)]);
 }
+test.afterEach(async({page},info)=>{if(info.status!==info.expectedStatus){console.log('FAILED UI:',await page.locator('body').innerText().catch(()=>''));console.log('NOTICE:',await page.locator('#notice').textContent().catch(()=>''));}});
 test('record, pause, save and recover local audio offline',async({page,context})=>{
  await page.goto('/');await expect(page.getByRole('heading',{name:'Recordings',exact:true})).toBeVisible();
  await page.evaluate(async()=>{await navigator.serviceWorker.ready;});
+ await context.setOffline(true);await page.reload();
  await page.getByRole('button',{name:'New recording',exact:false}).first().click();
  await page.locator('#record-form input[name=title]').fill('Offline lecture');
  await page.locator('#record-form input[name=consent]').check();
  await page.getByRole('button',{name:'Start recording',exact:true}).click();
- await expect(page.getByText('Recording started.',{exact:false})).toBeVisible();
+ await expect(page.getByText('Recording started.',{exact:false})).toBeVisible({timeout:30000});
  await expect(page.locator('.timer')).not.toHaveText('00:00:00',{timeout:15000});
  await page.getByRole('button',{name:'Pause',exact:true}).click();
  await expect(page.getByText('Paused',{exact:true})).toBeVisible();

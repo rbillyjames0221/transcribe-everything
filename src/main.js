@@ -6,7 +6,7 @@ import {Engine} from './engine.js';
 import {PACKS,LANGS,TEMPLATES,RATE,fmt,escapeHtml as e,newRecording,mergeSegments,labelSpeakers,exportText,rankSegments,splitText,uid} from './core.js';
 const $=s=>document.querySelector(s);
 const root=$('#app');
-let records=[],selected=null,page='library',filter='',folder='',rec=null,active=null,paused=false,busy=false,livePromise=null,liveFailure=false,stopping=false,cancelled=false,playUrl=null,loadedAudioId=null;
+let records=[],selected=null,page='library',filter='',folder='',rec=null,active=null,paused=false,busy=false,livePromise=null,liveFailure=false,stopping=false,starting=false,cancelled=false,playUrl=null,loadedAudioId=null;
 let prefs={language:'auto',model:'tiny',live:false,enhance:true,deviceId:'',theme:'light',strict:true},installed={},templates={...TEMPLATES},consent=false;
 const icons={wave:'<path d="M2 12h2l2-6 4 12 4-14 3 8h5"/>',mic:'<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0014 0v-2M12 19v3m-3 0h6"/>',folder:'<path d="M3 6h7l2 3h9v11H3z"/>',model:'<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9h8M8 13h8M8 17h4"/>',settings:'<circle cx="12" cy="12" r="4"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/>',plus:'<path d="M12 5v14M5 12h14"/>',import:'<path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/>',search:'<circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/>',lock:'<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 118 0v3"/>',spark:'<path d="m12 2 2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5z"/>',play:'<path d="m8 5 12 7-12 7z"/>',stop:'<rect x="6" y="6" width="12" height="12" rx="2"/>',pause:'<path d="M9 5v14M15 5v14"/>'};
 const icon=(n)=>'<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round">'+(icons[n]||icons.wave)+'</svg>';
@@ -59,12 +59,17 @@ function renderSettings(){
 }
 async function update(id,patch){const r=await db.patch(id,patch);if(selected?.id===id)selected=r;if(active?.id===id)active=r;return r;}
 async function startRecording(fd){
- if(rec||busy||stopping)return;consent=fd.has('consent');if(!consent)throw Error('Recording consent is required.');
+ if(rec||busy||stopping||starting)return;consent=fd.has('consent');if(!consent)throw Error('Recording consent is required.');
  const live=fd.has('live'),model=String(fd.get('model'));if(live&&!installed[model])throw Error('Install the speech model in AI models before using live transcription.');
  const r=newRecording(String(fd.get('title')||'').trim()||'Recording '+new Date().toLocaleString(),String(fd.get('language')),model);r.live=live;r.native=nativeRecording();
+ starting=true;let context=null;
+ const submit=$('#record-form button[type=submit]');if(submit){submit.disabled=true;submit.textContent='Starting microphone…';}
+ try{
+ if(!r.native){const AudioCtx=window.AudioContext||window.webkitAudioContext;if(!AudioCtx)throw Error('Web Audio is unavailable.');context=new AudioCtx();context.resume().catch(()=>{});}
  await db.save(r);active=r;selected=r;paused=false;liveFailure=false;rec=new (r.native?NativeRecorder:Recorder)(r.id,(updated,data)=>{active=updated;updateRecording(data);if(active.live&&!liveFailure&&!livePromise&&!stopping&&active.samples/RATE-active.checkpoint>=25){const id=active.id;livePromise=processWindow(id,false).catch(err=>{liveFailure=true;notice('Live transcription paused: '+err.message,true);}).finally(()=>{livePromise=null;});}},err=>{notice(err.message,true);paused=true;renderRecording();});
- try{await rec.start(prefs);}catch(err){rec=null;await update(r.id,{status:'recovered'});active=null;await refresh();throw err;}
+ try{await rec.start(prefs,context);}catch(err){rec=null;await update(r.id,{status:'recovered'});active=null;await refresh();throw err;}
  $('#record-dialog').close();page='library';render();await refresh();notice('Recording started. Audio is saved in one-second chunks.');
+ }catch(err){if(context&&context.state!=='closed')await context.close().catch(()=>{});if($('#record-dialog')?.open)$('#record-dialog').close();throw err;}finally{starting=false;if(submit){submit.disabled=false;submit.textContent='Start recording';}}
 }
 async function stopRecording(){
  if(!rec||stopping)return;stopping=true;syncControls();const id=active.id;let error;try{error=await rec.stop();}catch(err){stopping=false;syncControls();throw err;}if(livePromise)await livePromise;rec=null;active=null;paused=false;stopping=false;const r=await update(id,{status:'recorded'});selected=r;render();await refresh();notice(error?'Captured chunks saved; recording stopped due to '+error.message:'Recording saved locally.');
