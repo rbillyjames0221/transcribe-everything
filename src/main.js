@@ -145,17 +145,17 @@ let installPrompt=null;window.addEventListener('beforeinstallprompt',e=>{e.preve
 root.addEventListener('click',async ev=>{
  const b=ev.target.closest('[data-action]');if(!b)return;ev.preventDefault();const action=b.dataset.action,id=b.dataset.id;
  try{
- if(action==='nav'){setPage(b.dataset.page);return;}
+ if(action==='nav'){if(busy||rec){notice('Finish the active recording or task before switching pages.');return;}setPage(b.dataset.page);return;}
  if(action==='open-record'){if(!rec&&!busy)$('#record-dialog').showModal();return;}
  if(action==='close-dialog'){$('#record-dialog').close();return;}
- if(action==='select'){selected=await db.get(id);renderList();renderDetail();return;}
+ if(action==='select'){if(busy||rec)throw Error('Finish the current recording or task first.');selected=await db.get(id);renderList();renderDetail();return;}
  if(action==='import'){$('#file-input').click();return;}
  if(action==='restore'){$('#restore-input').click();return;}
  if(action==='cancel'){cancelled=true;engine.cancel();notice('Cancellation requested. Saved audio and committed transcript segments are retained.');return;}
  if(action==='toggle-pause'){if(!rec)return;if(paused)await rec.resume();else rec.pause();paused=!paused;renderRecording();return;}
  if(action==='stop-record'){await stopRecording();return;}
  if(action==='bookmark'){if(active)await db.patch(active.id,x=>({bookmarks:[...x.bookmarks,x.samples/RATE]}));notice('Bookmark saved.');return;}
- if(action==='load-audio'){await loadAudio();return;}
+ if(action==='load-audio'){if(rec)throw Error('Finish recording before playback.');await loadAudio();return;}
  if(action==='seek'){let p=$('#player');if(!p?.src)p=await loadAudio();p.currentTime=Number(b.dataset.time);await p.play().catch(()=>{});return;}
  if(action==='transcribe'){await transcribe();return;}
  if(action==='speakers'){await detectSpeakers();return;}
@@ -190,8 +190,8 @@ root.addEventListener('click',async ev=>{
 });
 root.addEventListener('submit',async ev=>{ev.preventDefault();const form=ev.target,fd=new FormData(form);try{
  if(form.id==='record-form'){await startRecording(fd);}
- if(form.id==='metadata-form'&&selected){const patch=Object.fromEntries(fd);await update(selected.id,patch);await refresh();renderDetail();notice('Details saved.');}
- if(form.id==='settings-form'){prefs={...prefs,...Object.fromEntries(fd),live:fd.has('live'),enhance:fd.has('enhance')};await db.setting('prefs',prefs);render();notice('Preferences saved.');}
+ if(form.id==='metadata-form'&&selected&&!rec&&!busy){const patch=Object.fromEntries(fd);await update(selected.id,patch);await refresh();renderDetail();notice('Details saved.');}
+ if(form.id==='settings-form'&&!rec&&!busy){prefs={...prefs,...Object.fromEntries(fd),live:fd.has('live'),enhance:fd.has('enhance')};await db.setting('prefs',prefs);render();notice('Preferences saved.');}
  }catch(err){notice(err.message||String(err),true);}});
 root.addEventListener('input',ev=>{if(ev.target.id==='search'){filter=ev.target.value;renderList();}});
 root.addEventListener('change',async ev=>{const x=ev.target;try{

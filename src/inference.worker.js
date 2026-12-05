@@ -21,7 +21,7 @@ async function unload(){if(instance?.dispose)await instance.dispose();instance=n
 async function load(id,download){
  if(loaded===id&&instance)return instance;
  await unload();const p=PACKS.find(x=>x.id===id);if(!p)throw new Error('Unknown model');
- allow=download===true;env.allowRemoteModels=allow;
+ allow=download===true;env.allowRemoteModels=allow;env.allowLocalModels=!allow;env.localModelPath='/models/';
  progress('Preparing '+p.name);
  if(p.kind==='speaker'){
   const [segmentationModel,embeddingModel,plda]=await Promise.all(names.map(artifact));

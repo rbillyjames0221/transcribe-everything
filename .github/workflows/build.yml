@@ -20,6 +20,8 @@ jobs:
       - run: |
           test -f dist/sw.js
           test -f dist/icon-512.png
+      - run: npx playwright install chromium --with-deps
+      - run: npm run test:e2e
       - uses: actions/upload-artifact@v4
         with:
           name: web-pwa
@@ -35,7 +37,11 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - uses: android-actions/setup-android@v3
+      - name: Check runner Android SDK
+        run: |
+          echo "Android SDK: $ANDROID_HOME"
+          ls "$ANDROID_HOME/platforms"
+          if [ ! -d "$ANDROID_HOME/platforms/android-35" ]; then "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"; fi
       - run: npm install --ignore-scripts
       - run: npm run mobile:android
       - run: cd android && chmod +x gradlew && ./gradlew assembleDebug
@@ -57,3 +63,21 @@ jobs:
         with:
           name: ios-simulator-app
           path: build-ios/Build/Products/Debug-iphonesimulator/App.app
+  inference:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --ignore-scripts
+      - run: npm run build
+      - run: npx playwright install chromium --with-deps
+      - name: Fetch public-domain speech fixture
+        run: |
+          mkdir -p tests/fixtures
+          curl --fail --location --retry 2 'https://huggingface.co/datasets/Xenova/transformers.js-docs/resolve/main/jfk.wav' -o tests/fixtures/jfk.wav
+      - run: npm run test:e2e -- --grep 'real Whisper'
+        env:
+          MODEL_E2E: '1'
