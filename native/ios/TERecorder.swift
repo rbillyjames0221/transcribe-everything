@@ -1,7 +1,7 @@
 // Appended to the generated AppDelegate.swift by scripts/mobile.mjs.
 import AVFoundation
 
-final class TERecorderState {
+final class TERecorderState: NSObject {
     static let shared = TERecorderState()
     private let io = DispatchQueue(label: "transcribe.everything.audio")
     private var engine: AVAudioEngine?
@@ -28,7 +28,7 @@ final class TERecorderState {
     private func flush() throws {
         guard let id = activeId, !samples.isEmpty else { return }
         let data = samples.withUnsafeBytes { Data($0) }
-        try data.write(to: Self.file(id,seq), options: .atomic)
+        try data.write(to: Self.file(id,seq), options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
         seq += 1; samples.removeAll(keepingCapacity: true)
     }
     private func consume(_ block: [Float], rate: Double) {
@@ -49,8 +49,8 @@ final class TERecorderState {
         }
     }
     func start(_ id: String) throws {
-        let s = snapshot(id)
-        guard s.0 == "stopped" || s.0 == "error" else { throw NSError(domain:"TERecorder",code:3,userInfo:[NSLocalizedDescriptionKey:"Recording is already active"]) }
+        let s = io.sync { state }
+        guard s == "stopped" || s == "error" else { throw NSError(domain:"TERecorder",code:3,userInfo:[NSLocalizedDescriptionKey:"Recording is already active"]) }
         if engine != nil { stopAny() }
         let dir = try Self.directory(id)
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)

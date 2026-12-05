@@ -207,4 +207,4 @@ async function init(){
  try{await db.recover();await recoverNative();prefs={...prefs,...await db.setting('prefs')};installed=await db.setting('installed')||{};templates={...TEMPLATES,...await db.setting('templates')};records=(await db.list()).sort((a,b)=>b.created-a.created);render();if('serviceWorker'in navigator&&import.meta.env.PROD&&!window.Capacitor?.isNativePlatform?.())navigator.serviceWorker.register(new URL('sw.js',document.baseURI)).catch(err=>notice('Offline app shell setup failed: '+err.message,true));}
  catch(err){root.textContent='Unable to initialize local storage: '+err.message;}
 }
-init();
+if(navigator.locks?.request){navigator.locks.request('te-workspace',{ifAvailable:true},async lock=>{if(!lock){root.textContent='Transcribe Everything is open in another tab. Close it before opening this workspace.';return;}await init();await new Promise(()=>{});}).catch(()=>init());}else init();
