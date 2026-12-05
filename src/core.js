@@ -7,6 +7,7 @@ export const PACKS=[
  {id:'assistant',name:'Local AI assistant',model:'onnx-community/SmolLM2-135M-Instruct-ONNX-MHA',kind:'llm',detail:'Lightweight SmolLM2 · ~137 MB weights · English-oriented',sha256:'d5754584650dbbadc2b9d340e2881c51fb0f38c485b0387c04cbf5935a2d4041'},
  {id:'assistant-qwen',name:'Multilingual AI assistant',model:'onnx-community/Qwen2.5-0.5B-Instruct-ONNX-MHA',kind:'llm',detail:'Qwen 0.5B · advanced, experimental · higher memory'},
  {id:'embeddings',name:'Semantic search',model:'Xenova/multilingual-e5-small',kind:'embedding',detail:'Multilingual E5 · ~118 MB weights',sha256:'f80102d3f2a1229f387d3c81909990d8945513e347b0eab049f7de3c6f98c193'},
+ {id:'vad',name:'Speech detection',model:'onnx-community/silero-vad',kind:'vad',detail:'Silero voice activity detection · ~2.24 MB · optional'},
  {id:'medium',name:'Whisper Medium',model:'Xenova/whisper-medium',kind:'asr',detail:'Advanced · high memory · experimental'},
  {id:'turbo',name:'Whisper Large V3 Turbo',model:'onnx-community/whisper-large-v3-turbo',kind:'asr',detail:'Advanced · high memory · experimental'},
  {id:'large',name:'Whisper Large V3',model:'Xenova/whisper-large-v3',kind:'asr',detail:'Maximum capacity · desktop-class memory · experimental'}
@@ -47,7 +48,7 @@ export function mergeSegments(old,raw,offset,limit,minMid=0,maxMid=Infinity){
   const end=Math.max(start,Math.min(limit,offset+(c.timestamp?.[1]??limit-offset)));
   const mid=(start+end)/2;if(mid<minMid||mid>=maxMid||end<=start)continue;
   if(next.some(s=>s.text===text&&Math.abs(s.start-start)<2))continue;
-  next.push({start,end,text,speaker:'',id:uid()});
+  next.push({start,end,text,speaker:'',id:uid(),...(c.words?{words:c.words.map(w=>({text:w.text,start:Math.max(start,offset+w.start),end:Math.min(end,offset+w.end)})).filter(w=>w.end>w.start)}:{})});
  }
  return next.sort((a,b)=>a.start-b.start);
 }
@@ -90,4 +91,14 @@ export function stitchSpeakerTurns(previous,turns,offset,end,overlap=20){
  for(const t of local)if(!mapping.has(t.local))mapping.set(t.local,next++);
  const retained=previous.filter(t=>t.start<cutoff).map(t=>({...t,end:Math.min(t.end,cutoff)})).filter(t=>t.end>t.start);
  return [...retained,...local.map(t=>({start:Math.max(t.start,cutoff),end:t.end,speaker:mapping.get(t.local)})).filter(t=>t.end>t.start)].sort((a,b)=>a.start-b.start);
+}
+
+export function groupWordChunks(chunks){
+ const groups=[];let current=null;
+ for(const c of chunks||[]){
+  const text=String(c.text||''),start=c.timestamp?.[0],end=c.timestamp?.[1];if(!text.trim()||!Number.isFinite(start)||!Number.isFinite(end)||end<=start)continue;
+  if(!current||start-current.timestamp[1]>0.8||current.text.length>150||/[.!?。！？]$/.test(current.text.trim())||end-current.timestamp[0]>8){current={text:'',timestamp:[start,end],words:[]};groups.push(current);}
+  current.text+=text;current.timestamp[1]=end;current.words.push({text:text.trim(),start,end});
+ }
+ return groups;
 }

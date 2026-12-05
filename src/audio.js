@@ -1,5 +1,6 @@
 import {RATE,pcm16,wavHeader} from './core.js';
 import * as db from './db.js';
+import {inspectWav,wavPCM} from './wav-import.js';
 function deadline(promise,ms,message){let timer;return Promise.race([promise,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error(message)),ms);})]).finally(()=>clearTimeout(timer));}
 export class Recorder{
  constructor(id,onChunk,onError){this.id=id;this.onChunk=onChunk;this.onError=onError;this.queue=Promise.resolve();this.error=null;this.enabled=true;}
@@ -36,6 +37,7 @@ export class Recorder{
  async close(){this.enabled=false;this.stream?.getTracks().forEach(t=>{t.onended=null;t.stop()});this.node?.disconnect();this.source?.disconnect();if(this.ctx&&this.ctx.state!=='closed')await this.ctx.close().catch(()=>{});}
 }
 export async function importAudio(file,r,onProgress){
+ const format=await inspectWav(file);if(format){if(!format.outputFrames)throw Error('No audio samples');for await(const pcm of wavPCM(file,format)){r=await db.append(r.id,pcm);onProgress(r.samples/format.outputFrames);}return r;}
  // Browser decoders support common audio containers and some video audio tracks.
  // Decode is bounded by device RAM; large imported files may require external splitting.
  const ctx=new (window.AudioContext||window.webkitAudioContext)();
