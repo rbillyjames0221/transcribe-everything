@@ -1,6 +1,6 @@
 # Transcribe Everything
 
-Offline-first recording, transcription and AI study/meeting workspace. No account, transcription API, or audio uploads. The web application is installable as a PWA; Capacitor packages the same code for Android and iOS.
+Offline-first recording, transcription and AI study/meeting workspace. No account, transcription API, or audio uploads. Documents are parsed locally; imported document text is stored, not the original file. Scanned PDFs require OCR outside the app. The web application is installable as a PWA; Capacitor packages the same code for Android and iOS.
 
 ## Run
 
@@ -33,10 +33,10 @@ Requires Xcode and CocoaPods; sign with your own Apple developer account for dev
 
 - Microphone capture to 16 kHz mono PCM or optional compact IMA ADPCM storage, persisted in one-second IndexedDB transactions; pause/resume, bookmark, recording timer and level meter, local playback, interrupted recording recovery.
 - Audio/video import where supported by the platform decoder; multiple files; WAV export, timestamped TXT, Markdown, Word DOCX, JSON, SRT, VTT. Mobile exports use a native share sheet.
-- Multilingual local Whisper models (Tiny, Base, Small; optional experimental Medium and Large), model download/cache verification, explicit offline inference, bounded ASR windows and resumable transcript checkpoints. Optional live partial transcription and automatic post-recording transcription and note generation.
+- Multilingual local Whisper models (Tiny, Base, Small; optional experimental Medium and Large), model download/cache verification and offline model archive transfer, explicit offline inference, bounded ASR windows and resumable transcript checkpoints. Optional live partial transcription and automatic post-recording transcription and note generation.
 - Local diarization using diarization-js (pyannote + WeSpeaker) in bounded five-minute windows with overlap-based label stitching; speaker renaming and transcript editing.
 - Lightweight SmolLM2 and optional Qwen assistant with lecture reviewers, meeting minutes, summaries, quizzes, flashcards, translation, custom templates, source timestamp prompts and lexical retrieval across the library.
-- Local library search, favorites, folders, tags, notes, generated note editing, backup/restore, settings, storage persistence and offline PWA shell.
+- Local library search, PDF/DOCX/TXT/Markdown/CSV text ingestion with source-page references, favorites, folders, tags, notes, generated note editing, backup/restore, settings, storage persistence and offline PWA shell.
 - Android/iOS build scripts, Vercel config, CI and core tests.
 
 ## Known limits / release gates

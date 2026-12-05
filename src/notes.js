@@ -1,7 +1,7 @@
-import {fmt,rankSegments} from './core.js';
+import {fmt,rankSegments,sourceRef} from './core.js';
 const words=s=>String(s).toLowerCase().match(/[\p{L}\p{N}]+/gu)||[];
 const stop=new Set('the a an of in to and or is are was were that it this for with on at we they i you our your as by be been have has had ang mga ng na sa ay at ito iyon po ako siya sila natin namin nyo ninyo yung kasi lang din rin'.split(' '));
-const quote=s=>'['+(s.recordingTitle?s.recordingTitle+' · ':'')+fmt(s.start)+'] '+(s.speaker?s.speaker+': ':'')+s.text.trim();
+const quote=s=>'['+(s.recordingTitle?s.recordingTitle+' · ':'')+sourceRef(s)+'] '+(s.speaker?s.speaker+': ':'')+s.text.trim();
 const bullet=xs=>xs.length?xs.map(x=>'- '+quote(x)).join('\n'):'- Not explicitly found in the transcript.';
 const uniq=xs=>[...new Map(xs.map(x=>[String(x.text).trim().toLowerCase(),x])).values()];
 export function importantSegments(segments,limit=16){
@@ -26,7 +26,7 @@ export function extractiveNotes(segments,template,question=''){
  if(template==='Lecture reviewer'||template==='Legal notes'||template==='Flashcards'||template==='Quiz'){
   const definitions=select(/\b(means|defined|definition|refers to|is called|doctrine|article|section|rule|ibig sabihin|tinatawag|kahulugan|batas)\b/i,20);
   const source=definitions.length?definitions:important;
-  const questions=source.slice(0,12).map((x,i)=>(i+1)+'. Explain the concept in this excerpt ['+fmt(x.start)+'].\nAnswer/source: '+x.text).join('\n\n');
+  const questions=source.slice(0,12).map((x,i)=>(i+1)+'. Explain the concept in this excerpt ['+sourceRef(x)+'].\nAnswer/source: '+x.text).join('\n\n');
   return base+'\n## Key lecture excerpts\n'+bullet(important)+'\n\n## Definitions, rules and authorities mentioned\n'+bullet(definitions)+'\n\n## Review prompts\n'+questions+'\n\nVerify authorities independently; no legal facts were added.';
  }
  return base+'\n## Key source excerpts\n'+bullet(important)+'\n\n## Transcript coverage\n'+s.length+' non-empty segments; '+fmt(s.at(-1).end||s.at(-1).start)+' last timestamp.';

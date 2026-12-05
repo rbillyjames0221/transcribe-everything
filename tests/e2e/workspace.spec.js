@@ -30,7 +30,7 @@ test('record, pause, save and recover local audio offline',async({page,context})
 test('audio import, metadata, search, backup and restore',async({page})=>{
  await page.goto('/');await page.locator('#file-input').setInputFiles({name:'Test audio.wav',mimeType:'audio/wav',buffer:testWav()});
  await expect(page.getByRole('heading',{name:'Test audio',exact:true})).toBeVisible();
- await page.locator('.metadata summary').click();await page.locator('#metadata-form input[name=folder]').fill('Study');
+ await page.getByText('Recording details & notes',{exact:true}).click();await page.locator('#metadata-form input[name=folder]').fill('Study');
  await page.locator('#metadata-form input[name=tags]').fill('lecture, test');await page.getByRole('button',{name:'Save details'}).click();
  await page.locator('#search').fill('lecture');await expect(page.getByRole('button',{name:/Test audio/})).toBeVisible();
  await page.locator('#export-format').selectOption('docx');const docDownload=page.waitForEvent('download');await page.getByRole('button',{name:'Export',exact:true}).click();expect((await docDownload).suggestedFilename()).toBe('Test audio.docx');
@@ -97,4 +97,22 @@ test('encrypted backup format, non-destructive trim and queue UI',async({page})=
  await expect(page.getByText('pending',{exact:true})).toBeVisible();
  await page.reload();await page.getByRole('button',{name:'Jobs',exact:true}).click();
  await expect(page.getByText('pending',{exact:true})).toBeVisible();
+});
+
+test('document import, extractive notes, source search and study cards offline',async({page,context})=>{
+ await page.goto('/');await page.evaluate(async()=>{await navigator.serviceWorker.ready;});await context.setOffline(true);await page.reload();
+ await page.locator('#file-input').setInputFiles({name:'Lecture notes.txt',mimeType:'text/plain',buffer:Buffer.from('A contract requires consent and consideration. We need to submit the reviewer by Friday. The doctrine of diligence is important.')});
+ await expect(page.getByRole('heading',{name:'Lecture notes',exact:true})).toBeVisible();
+ await page.locator('#template').selectOption('Lecture reviewer');await page.locator('#assistant-choice').selectOption('extractive');await page.getByRole('button',{name:'Generate',exact:true}).click();
+ await expect(page.getByText('Extractive note saved locally',{exact:false})).toBeVisible();
+ await expect(page.getByRole('textbox',{name:'Generated notes'})).toHaveValue(/Section 1/);
+ await page.getByRole('button',{name:'Knowledge',exact:true}).click();await page.locator('#knowledge-query').fill('contract');await page.getByRole('button',{name:'Keyword search'}).click();await expect(page.locator('.source-result')).toContainText('Section 1');
+ await page.getByRole('button',{name:'Open source',exact:true}).click();await page.locator('[data-action=open-study]').click();await page.getByRole('button',{name:'Create flashcards'}).click();await expect(page.getByRole('button',{name:'Reveal answer'})).toBeVisible();await page.getByRole('button',{name:'Reveal answer'}).click();await expect(page.locator('.source-evidence')).toContainText('Section 1');
+});
+test('compact recording import and decoded WAV export',async({page})=>{
+ await page.goto('/');await page.getByRole('button',{name:'Settings',exact:true}).first().click();await page.locator('#settings-form select[name=storageCodec]').selectOption('ima');await page.getByRole('button',{name:'Save preferences'}).click();await page.getByRole('button',{name:'Recordings',exact:true}).first().click();
+ await page.locator('#file-input').setInputFiles({name:'Compact.wav',mimeType:'audio/wav',buffer:testWav(2)});
+ await expect(page.getByRole('heading',{name:'Compact',exact:true})).toBeVisible();
+ await expect(page.locator('.detail-title')).toContainText('0.0 MB stored');
+ const d=page.waitForEvent('download');await page.getByRole('button',{name:'WAV',exact:true}).click();expect((await d).suggestedFilename()).toBe('Compact.wav');
 });
