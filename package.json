@@ -1,0 +1,31 @@
+{
+  "name": "transcribe-everything",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "build": "vite build && node scripts/prepare-offline.mjs",
+    "preview": "vite preview --host 0.0.0.0",
+    "test": "node --test tests/*.test.js",
+    "mobile:android": "npm run build && node scripts/mobile.mjs android",
+    "mobile:ios": "npm run build && node scripts/mobile.mjs ios"
+  },
+  "dependencies": {
+    "@huggingface/transformers": "3.8.1",
+    "onnxruntime-web": "1.22.0",
+    "diarization-js": "0.1.0",
+    "@capacitor/core": "7.4.3",
+    "@capacitor/android": "7.4.3",
+    "@capacitor/ios": "7.4.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "7.4.3",
+    "vite": "^7.1.0"
+  },
+  "overrides": {
+    "@huggingface/transformers": {
+      "onnxruntime-web": "$onnxruntime-web"
+    }
+  }
+}

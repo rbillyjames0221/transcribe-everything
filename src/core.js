@@ -1,0 +1,70 @@
+export const RATE=16000;
+export const PACKS=[
+ {id:'tiny',name:'Whisper Tiny',model:'Xenova/whisper-tiny',kind:'asr',detail:'Fast · multilingual · approximately 45 MB'},
+ {id:'base',name:'Whisper Base',model:'Xenova/whisper-base',kind:'asr',detail:'Balanced · multilingual · approximately 80 MB'},
+ {id:'small',name:'Whisper Small',model:'Xenova/whisper-small',kind:'asr',detail:'Higher capacity · multilingual · approximately 250 MB'},
+ {id:'speakers',name:'Speaker detection',kind:'speaker',detail:'Pyannote + WeSpeaker · approximately 34 MB'},
+ {id:'assistant',name:'Local AI assistant',model:'onnx-community/Qwen2.5-0.5B-Instruct',kind:'llm',detail:'Qwen 0.5B · approximately 512 MB · quality varies'}
+];
+export const LANGS=[['auto','Auto detect'],['en','English'],['tl','Filipino / Tagalog'],['taglish','Taglish (automatic multilingual)'],['ja','Japanese'],['ko','Korean'],['zh','Chinese'],['es','Spanish'],['fr','French'],['de','German'],['id','Indonesian'],['vi','Vietnamese'],['ar','Arabic'],['hi','Hindi'],['th','Thai'],['pt','Portuguese'],['ru','Russian']];
+export const TEMPLATES={
+ 'Lecture reviewer':'Make a compact but complete study reviewer with topics, definitions, key concepts, explanations, examples and questions. For legal material separate cited authorities from claims and do not invent laws or cases.',
+ 'Meeting minutes':'Create meeting minutes: topics, decisions, action items, owners and deadlines. Mark missing information as not stated.',
+ 'Summary':'Write a faithful summary and key points.',
+ 'Flashcards':'Create question and answer flashcards from the source.',
+ 'Quiz':'Create practice questions and a separate answer key.',
+ 'Interview':'Extract questions, answers and significant quotations.',
+ 'Legal notes':'Extract issues, arguments, legal authorities expressly mentioned and unresolved questions. Do not invent or independently validate citations.',
+ 'Developer notes':'Extract requirements, technical decisions, tasks, risks and open questions.',
+ 'Podcast notes':'Create show notes, chapters and key quotations.',
+ 'Action items':'List tasks, assignees and due dates only when supported.',
+ 'English translation':'Translate faithfully to English. Preserve names and uncertainty.',
+ 'Filipino translation':'Translate faithfully to Filipino. Preserve names and uncertainty.'
+};
+export const fmt=(s=0)=>{s=Math.max(0,Math.floor(s||0));return [Math.floor(s/3600),Math.floor(s%3600/60),s%60].map(x=>String(x).padStart(2,'0')).join(':')};
+export const uid=()=>globalThis.crypto.randomUUID();
+export const escapeHtml=(s='')=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+export function newRecording(title,language='auto',model='tiny'){
+ return {id:uid(),title,language,model,created:Date.now(),updated:Date.now(),samples:0,nextSeq:0,status:'recording',segments:[],generated:[],notes:'',folder:'',tags:'',bookmarks:[],favorite:false,checkpoint:0};
+}
+export function wavHeader(samples,rate=RATE){
+ if(!Number.isSafeInteger(samples)||samples<0||samples*2>0xffffffff-36)throw new Error('WAV exceeds the 4 GB container limit. Export shorter sections.');
+ const b=new ArrayBuffer(44),v=new DataView(b),w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
+ w(0,'RIFF');v.setUint32(4,36+samples*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,rate,true);v.setUint32(28,rate*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,samples*2,true);return b;
+}
+export function pcm16(float){return Int16Array.from(float,v=>Math.round(Math.max(-1,Math.min(1,v))*(v<0?32768:32767)))}
+export function fromPCM(pcm){return Float32Array.from(pcm,v=>v/32768)}
+export function mergeSegments(old,raw,offset,limit,minMid=0,maxMid=Infinity){
+ const next=[...old];
+ for(const c of raw||[]){
+  const text=String(c.text||'').trim();if(!text)continue;
+  const start=Math.max(offset,Math.min(limit,offset+(c.timestamp?.[0]??0)));
+  const end=Math.max(start,Math.min(limit,offset+(c.timestamp?.[1]??limit-offset)));
+  const mid=(start+end)/2;if(mid<minMid||mid>=maxMid||end<=start)continue;
+  if(next.some(s=>s.text===text&&Math.abs(s.start-start)<2))continue;
+  next.push({start,end,text,speaker:'',id:uid()});
+ }
+ return next.sort((a,b)=>a.start-b.start);
+}
+export function labelSpeakers(segments,turns){
+ return segments.map(s=>{
+  let best=0,label='';
+  for(const t of turns){const overlap=Math.max(0,Math.min(s.end,t.end)-Math.max(s.start,t.start));if(overlap>best){best=overlap;label='Speaker '+(Number.isFinite(t.speaker)?t.speaker+1:String(t.speaker??t.label??t.id??'unknown'));}}
+  return {...s,speaker:label||'Unknown speaker'};
+ });
+}
+const timecode=(s,sep)=>fmt(s)+sep+String(Math.floor((Math.max(0,s)%1)*1000)).padStart(3,'0');
+export function exportText(r,format='txt'){
+ const seg=r.segments||[], line=s=> (s.speaker?s.speaker+': ':'')+s.text;
+ if(format==='json')return JSON.stringify(r,null,2);
+ if(format==='srt'||format==='vtt')return (format==='vtt'?'WEBVTT\n\n':'')+seg.map((s,i)=>(format==='srt'?(i+1)+'\n':'')+timecode(s.start,format==='srt'?',':'.')+' --> '+timecode(s.end,format==='srt'?',':'.')+'\n'+line(s).replace(/-->/g,'→')+'\n').join('\n');
+ if(format==='md')return '# '+r.title+'\n\n'+seg.map(s=>'**'+fmt(s.start)+'** '+line(s)).join('\n\n')+'\n\n'+(r.generated||[]).map(x=>'## '+x.title+'\n\n'+x.text).join('\n\n');
+ return seg.map(s=>'['+fmt(s.start)+'] '+line(s)).join('\n');
+}
+export function rankSegments(segments,query,limit=24){
+ const words=[...new Set(String(query).toLowerCase().match(/[\p{L}\p{N}]+/gu)||[])].filter(w=>w.length>2);
+ return segments.map(s=>({s,score:words.reduce((n,w)=>n+(s.text.toLowerCase().includes(w)?1:0),0)})).filter(x=>x.score>0).sort((a,b)=>b.score-a.score).slice(0,limit).map(x=>x.s).sort((a,b)=>a.start-b.start);
+}
+export function splitText(text,max=5000){
+ const out=[];let p=0;while(p<text.length){let e=Math.min(text.length,p+max);if(e<text.length){const br=text.lastIndexOf('\n',e);if(br>p+max/2)e=br+1;}out.push(text.slice(p,e));p=e;}return out;
+}

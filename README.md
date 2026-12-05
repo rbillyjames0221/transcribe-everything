@@ -1,3 +1,3 @@
 # Transcribe Everything
 
-Offline-first recording and transcription workspace. Implementation in progress; see release verification before shipping.
+Offline-first speech workspace. See the implementation and release verification in the following commits.
