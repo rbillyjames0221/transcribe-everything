@@ -33,6 +33,7 @@ test('audio import, metadata, search, backup and restore',async({page})=>{
  await page.locator('.metadata summary').click();await page.locator('#metadata-form input[name=folder]').fill('Study');
  await page.locator('#metadata-form input[name=tags]').fill('lecture, test');await page.getByRole('button',{name:'Save details'}).click();
  await page.locator('#search').fill('lecture');await expect(page.getByRole('button',{name:/Test audio/})).toBeVisible();
+ await page.locator('#export-format').selectOption('docx');const docDownload=page.waitForEvent('download');await page.getByRole('button',{name:'Export',exact:true}).click();expect((await docDownload).suggestedFilename()).toBe('Test audio.docx');
  const d=page.waitForEvent('download');await page.getByRole('button',{name:'Backup',exact:true}).click();const b=await d;await b.saveAs('test-results/library.tebackup');
  page.once('dialog',x=>x.accept());await page.getByRole('button',{name:'Delete',exact:true}).click();await expect(page.getByText('No recordings found.')).toBeVisible();
  await page.getByRole('button',{name:'Settings',exact:true}).first().click();await page.locator('#restore-input').setInputFiles('test-results/library.tebackup');

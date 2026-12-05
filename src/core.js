@@ -22,7 +22,7 @@ export const TEMPLATES={
  'Filipino translation':'Translate faithfully to Filipino. Preserve names and uncertainty.'
 };
 export const fmt=(s=0)=>{s=Math.max(0,Math.floor(s||0));return [Math.floor(s/3600),Math.floor(s%3600/60),s%60].map(x=>String(x).padStart(2,'0')).join(':')};
-export const uid=()=>globalThis.crypto.randomUUID();
+export function uid(){if(globalThis.crypto.randomUUID)return globalThis.crypto.randomUUID();const b=globalThis.crypto.getRandomValues(new Uint8Array(16));b[6]=(b[6]&15)|64;b[8]=(b[8]&63)|128;const s=[...b].map(x=>x.toString(16).padStart(2,'0')).join('');return [s.slice(0,8),s.slice(8,12),s.slice(12,16),s.slice(16,20),s.slice(20)].join('-');}
 export const escapeHtml=(s='')=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export function newRecording(title,language='auto',model='tiny'){
  return {id:uid(),title,language,model,created:Date.now(),updated:Date.now(),samples:0,nextSeq:0,status:'recording',segments:[],generated:[],notes:'',folder:'',tags:'',bookmarks:[],favorite:false,checkpoint:0};
@@ -67,4 +67,17 @@ export function rankSegments(segments,query,limit=24){
 }
 export function splitText(text,max=5000){
  const out=[];let p=0;while(p<text.length){let e=Math.min(text.length,p+max);if(e<text.length){const br=text.lastIndexOf('\n',e);if(br>p+max/2)e=br+1;}out.push(text.slice(p,e));p=e;}return out;
+}
+
+// Stitch overlapping diarization windows without assuming that local speaker IDs are global.
+export function stitchSpeakerTurns(previous,turns,offset,end,overlap=20){
+ const local=turns.map(t=>({start:Math.max(offset,offset+Number(t.start)),end:Math.min(end,offset+Number(t.end)),local:String(t.speaker??t.id??'unknown')})).filter(t=>Number.isFinite(t.start)&&Number.isFinite(t.end)&&t.end>t.start);
+ const scores=new Map(),mapping=new Map(),used=new Set();
+ const cutoff=offset+(previous.length?overlap/2:0);
+ for(const t of local)for(const p of previous){if(p.end<=offset||p.start>=offset+overlap)continue;const seconds=Math.max(0,Math.min(t.end,p.end)-Math.max(t.start,p.start));if(seconds>0){const key=JSON.stringify([t.local,p.speaker]);scores.set(key,(scores.get(key)||0)+seconds);}}
+ for(const [key,v] of [...scores].sort((a,b)=>b[1]-a[1])){const [id,speaker]=JSON.parse(key);if(v>=0.25&&!mapping.has(id)&&!used.has(speaker)){mapping.set(id,speaker);used.add(speaker);}}
+ let next=previous.reduce((n,t)=>Math.max(n,t.speaker+1),0);
+ for(const t of local)if(!mapping.has(t.local))mapping.set(t.local,next++);
+ const retained=previous.filter(t=>t.start<cutoff).map(t=>({...t,end:Math.min(t.end,cutoff)})).filter(t=>t.end>t.start);
+ return [...retained,...local.map(t=>({start:Math.max(t.start,cutoff),end:t.end,speaker:mapping.get(t.local)})).filter(t=>t.end>t.start)].sort((a,b)=>a.start-b.start);
 }

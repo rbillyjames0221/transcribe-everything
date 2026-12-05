@@ -32,16 +32,16 @@ Requires Xcode and CocoaPods; sign with your own Apple developer account for dev
 ## What is implemented
 
 - Microphone capture to 16 kHz mono PCM, persisted in one-second IndexedDB transactions; pause/resume, bookmark, recording timer and level meter, local playback, interrupted recording recovery.
-- Audio/video import where supported by the platform decoder; multiple files; WAV export, timestamped TXT, Markdown, JSON, SRT, VTT.
-- Multilingual local Whisper models (Tiny, Base, Small), model download/cache verification, explicit offline inference, bounded ASR windows and resumable transcript checkpoints. Optional live partial transcription.
-- Local diarization using diarization-js (pyannote + WeSpeaker) for recordings up to 30 minutes; speaker renaming and transcript editing.
+- Audio/video import where supported by the platform decoder; multiple files; WAV export, timestamped TXT, Markdown, Word DOCX, JSON, SRT, VTT. Mobile exports use a native share sheet.
+- Multilingual local Whisper models (Tiny, Base, Small), model download/cache verification, explicit offline inference, bounded ASR windows and resumable transcript checkpoints. Optional live partial transcription and automatic post-recording transcription and note generation.
+- Local diarization using diarization-js (pyannote + WeSpeaker) in bounded five-minute windows with overlap-based label stitching; speaker renaming and transcript editing.
 - Local Qwen assistant with lecture reviewers, meeting minutes, summaries, quizzes, flashcards, translation, custom templates, source timestamp prompts and lexical retrieval across the library.
 - Local library search, favorites, folders, tags, notes, generated note editing, backup/restore, settings, storage persistence and offline PWA shell.
 - Android/iOS build scripts, Vercel config, CI and core tests.
 
 ## Known limits / release gates
 
-This is an implementation, not a certified production release. There is no independent accuracy benchmark for Filipino/Taglish, no dedicated fine-tuned Taglish pack, and native screen-lock/background recording is implemented but not yet device-verified. Browser storage may be evicted. File import decodes in RAM; huge files may need splitting. WAV containers are limited to 4 GB. Diarization supports at most 30 minutes per task; persistent biometric speaker identification is not implemented. Generative outputs can be wrong, and long recordings produce section-by-section notes rather than a guaranteed exhaustive global summary. WebView offline models, native recording and mic permissions need physical device testing. No cloud sync, encrypted vault, true semantic embeddings, DOCX export, native TTS, or paid provider integration is claimed.
+This is an implementation, not a certified production release. There is no independent accuracy benchmark for Filipino/Taglish, no dedicated fine-tuned Taglish pack, and native screen-lock/background recording is implemented but not yet device-verified. Browser storage may be evicted. File import decodes in RAM; huge files may need splitting. WAV containers are limited to 4 GB. Diarization uses bounded windows; distant speakers without overlapping speech may receive new labels. Persistent biometric speaker identification is not implemented. Generative outputs can be wrong, and long recordings produce section-by-section notes rather than a guaranteed exhaustive global summary. WebView offline models, native recording and mic permissions need physical device testing. No cloud sync, encrypted vault, true semantic embeddings, native TTS, or paid provider integration is claimed.
 
 See docs/RELEASE_CHECKLIST.md for outstanding release criteria. Model redistribution rights must be reviewed separately; the app downloads from original model sources rather than mirroring weights.
 
