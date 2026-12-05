@@ -27,7 +27,7 @@ Requires Android SDK and JDK 21. For iOS on macOS:
     npm run mobile:ios
     npx cap open ios
 
-Requires Xcode and CocoaPods; sign with your own Apple developer account for device distribution. GitHub Actions includes web and unsigned debug/simulator builds. Native shells use WebView microphone recording; they are not yet verified for real-device use and do not guarantee background recording.
+Requires Xcode and CocoaPods; sign with your own Apple developer account for device distribution. GitHub Actions includes web and unsigned debug/simulator builds. Native shells include native PCM capture (Android foreground microphone service and iOS AVAudioEngine), but real-device background and interruption behavior is not yet verified.
 
 ## What is implemented
 
@@ -41,7 +41,7 @@ Requires Xcode and CocoaPods; sign with your own Apple developer account for dev
 
 ## Known limits / release gates
 
-This is an implementation, not a certified production release. There is no independent accuracy benchmark for Filipino/Taglish, no dedicated fine-tuned Taglish pack, and no native screen-lock/background recording service. Browser storage may be evicted. File import decodes in RAM; huge files may need splitting. WAV containers are limited to 4 GB. Diarization supports at most 30 minutes per task; persistent biometric speaker identification is not implemented. Generative outputs can be wrong, and long recordings produce section-by-section notes rather than a guaranteed exhaustive global summary. WebView offline models and mic permissions need physical device testing. No cloud sync, encrypted vault, true semantic embeddings, DOCX export, native TTS, or paid provider integration is claimed.
+This is an implementation, not a certified production release. There is no independent accuracy benchmark for Filipino/Taglish, no dedicated fine-tuned Taglish pack, and native screen-lock/background recording is implemented but not yet device-verified. Browser storage may be evicted. File import decodes in RAM; huge files may need splitting. WAV containers are limited to 4 GB. Diarization supports at most 30 minutes per task; persistent biometric speaker identification is not implemented. Generative outputs can be wrong, and long recordings produce section-by-section notes rather than a guaranteed exhaustive global summary. WebView offline models, native recording and mic permissions need physical device testing. No cloud sync, encrypted vault, true semantic embeddings, DOCX export, native TTS, or paid provider integration is claimed.
 
 See docs/RELEASE_CHECKLIST.md for outstanding release criteria. Model redistribution rights must be reviewed separately; the app downloads from original model sources rather than mirroring weights.
 

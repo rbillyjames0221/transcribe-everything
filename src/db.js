@@ -13,9 +13,10 @@ export const list=()=>tx(['recordings'],'readonly',t=>req(t.objectStore('recordi
 export const get=id=>tx(['recordings'],'readonly',t=>req(t.objectStore('recordings').get(id)));
 export const save=r=>tx(['recordings'],'readwrite',t=>req(t.objectStore('recordings').put({...r,updated:Date.now()})));
 export const setting=(key,value)=>value===undefined?tx(['settings'],'readonly',t=>req(t.objectStore('settings').get(key))):tx(['settings'],'readwrite',t=>req(t.objectStore('settings').put(value,key)));
-export async function append(id,pcm){
+export async function append(id,pcm,expectedSeq=null){
  return tx(['recordings','audio'],'readwrite',async t=>{
   const records=t.objectStore('recordings'),audio=t.objectStore('audio'),r=await req(records.get(id));if(!r)throw new Error('Recording missing');
+  if(expectedSeq!==null){if(expectedSeq<r.nextSeq)return r;if(expectedSeq!==r.nextSeq)throw new Error('Native audio sequence mismatch');}
   const data=pcm.buffer.slice(pcm.byteOffset,pcm.byteOffset+pcm.byteLength);
   await req(audio.add({id,seq:r.nextSeq,start:r.samples,length:pcm.length,data}));
   r.samples+=pcm.length;r.nextSeq++;r.updated=Date.now();await req(records.put(r));return r;
