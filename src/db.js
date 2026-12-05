@@ -31,7 +31,7 @@ export async function readRange(r,start,end){
  for(seq=lo;seq<r.nextSeq;seq++){const c=await chunk(r.id,seq);if(!c)throw new Error('Missing recording chunk');if(c.start>=end)break;const p=new Int16Array(c.data),from=Math.max(0,start-c.start),to=Math.min(c.length,end-c.start);for(let i=from;i<to;i++)a[c.start+i-start]=p[i]/32768;}
  return a;
 }
-export async function remove(id){return tx(['audio','recordings'],'readwrite',async t=>{const a=t.objectStore('audio');const keys=await req(a.index('recording').getAllKeys(id));for(const key of keys)a.delete(key);t.objectStore('recordings').delete(id);});}
+export async function remove(id){return tx(['audio','recordings','settings'],'readwrite',async t=>{const a=t.objectStore('audio');const keys=await req(a.index('recording').getAllKeys(id));for(const key of keys)a.delete(key);t.objectStore('recordings').delete(id);t.objectStore('settings').delete('e5-v1:'+id);});}
 export async function wavParts(r){const parts=[];for(let i=0;i<r.nextSeq;i++){const c=await chunk(r.id,i);if(!c)throw new Error('Missing recording chunk');parts.push(c.data);}return parts;}
 export async function recover(){const records=await list();for(const r of records){if(r.status==='recording'||r.status==='importing'){r.status='recovered';await save(r);}if(r.status==='transcribing'){r.status='partial';await save(r);}}}
 

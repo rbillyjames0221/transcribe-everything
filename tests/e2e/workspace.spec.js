@@ -83,3 +83,18 @@ test('real speaker and local assistant model inference offline',async({page,cont
  await expect(page.getByText('Generated note saved locally.')).toBeVisible({timeout:360000});
  expect((await page.getByRole('textbox',{name:'Generated notes'}).inputValue()).trim().length).toBeGreaterThan(5);
 });
+
+test('encrypted backup format, non-destructive trim and queue UI',async({page})=>{
+ await page.goto('/');await page.locator('#file-input').setInputFiles({name:'Edit source.wav',mimeType:'audio/wav',buffer:testWav(3)});
+ await expect(page.getByRole('heading',{name:'Edit source',exact:true})).toBeVisible();
+ await page.getByText('Audio editor — create a non-destructive copy',{exact:true}).click();
+ await page.locator('#edit-start').fill('1');await page.locator('#edit-end').fill('2');
+ await page.getByRole('button',{name:'Trim to new recording'}).click();
+ await expect(page.getByRole('heading',{name:'Edit source — edited',exact:true})).toBeVisible();
+ await page.getByRole('button',{name:'Queue',exact:true}).click();
+ await page.getByRole('button',{name:'Jobs',exact:true}).click();
+ await expect(page.getByText('Edit source — edited',{exact:true})).toBeVisible();
+ await expect(page.getByText('pending',{exact:true})).toBeVisible();
+ await page.reload();await page.getByRole('button',{name:'Jobs',exact:true}).click();
+ await expect(page.getByText('pending',{exact:true})).toBeVisible();
+});

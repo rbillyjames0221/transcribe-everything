@@ -62,6 +62,11 @@ const timecode=(s,sep)=>fmt(s)+sep+String(Math.floor((Math.max(0,s)%1)*1000)).pa
 export function exportText(r,format='txt'){
  const seg=r.segments||[], line=s=> (s.speaker?s.speaker+': ':'')+s.text;
  if(format==='json')return JSON.stringify(r,null,2);
+ const esc=x=>String(x??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+ if(format==='html')return '<!doctype html><meta charset="utf-8"><title>'+esc(r.title)+'</title><h1>'+esc(r.title)+'</h1>'+seg.map(s=>'<p><b>'+fmt(s.start)+' '+esc(s.speaker)+'</b> '+esc(s.text)+'</p>').join('')+(r.generated||[]).map(g=>'<h2>'+esc(g.title)+'</h2><pre>'+esc(g.text)+'</pre>').join('');
+ if(format==='csv'){const cell=x=>{let s=String(x??'');if(/^\s*[=+@-]/.test(s))s="'"+s;return '"'+s.replaceAll('"','""')+'"';};return ['Start,End,Speaker,Text',...seg.map(s=>[fmt(s.start),fmt(s.end),s.speaker,s.text].map(cell).join(','))].join('\r\n');}
+ if(format==='ass'){const tc=s=>fmt(s).replace(/^0/,'')+'.'+String(Math.floor((s%1)*100)).padStart(2,'0');return '[Script Info]\nScriptType: v4.00+\n[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\nStyle: Default,Arial,30,&H00FFFFFF,&H000000FF,&H00000000,&H80000000,0,0,0,0,100,100,0,0,1,2,1,2,20,20,20,1\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n'+seg.map(s=>'Dialogue: 0,'+tc(s.start)+','+tc(s.end)+',Default,,0,0,0,,'+line(s).replace(/[{}]/g,'').replace(/\\/g,'/').replace(/\r?\n/g,'\\N')).join('\n');}
+
  if(format==='srt'||format==='vtt')return (format==='vtt'?'WEBVTT\n\n':'')+seg.map((s,i)=>(format==='srt'?(i+1)+'\n':'')+timecode(s.start,format==='srt'?',':'.')+' --> '+timecode(s.end,format==='srt'?',':'.')+'\n'+line(s).replace(/-->/g,'→')+'\n').join('\n');
  if(format==='md')return '# '+r.title+'\n\n'+seg.map(s=>'**'+fmt(s.start)+'** '+line(s)).join('\n\n')+'\n\n'+(r.generated||[]).map(x=>'## '+x.title+'\n\n'+x.text).join('\n\n');
  return seg.map(s=>'['+fmt(s.start)+'] '+line(s)).join('\n');
