@@ -15,7 +15,7 @@ No feature is considered production-verified until the relevant test is complete
 | iOS | simulator build, then sign and test on a physical device |
 | Security | audit model-source licenses, dependency audit, network capture confirming no audio upload |
 | Long-term | 8-hour recording, memory/temperature profiling, lock-screen/background recording native service |
-| Additional research scope | native background recording, persistent speaker profiles, encrypted vault, semantic search, TTS, PDF/DOCX generators, broader codecs, specialized Filipino models, optional sync |
+| Additional research scope | native background recording device verification, persistent speaker profiles, encrypted vault, semantic search, TTS, PDF/DOCX generators, broader codecs, specialized Filipino models, optional sync |
 
 ## Model references
 - https://huggingface.co/Xenova/whisper-tiny
@@ -27,3 +27,5 @@ No feature is considered production-verified until the relevant test is complete
 - https://huggingface.co/docs/transformers.js/
 
 Verify model weights and all upstream licenses before mirroring or commercial redistribution. Model cache verification does not yet include an application-level cryptographic manifest.
+
+The extended inference CI job tests actual downloaded speaker and assistant models with the network disabled. Passing this smoke test is not a multi-speaker accuracy or summary-quality benchmark.

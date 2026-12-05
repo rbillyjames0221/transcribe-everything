@@ -86,3 +86,26 @@ jobs:
       - run: npm run test:e2e -- --grep 'real Whisper'
         env:
           MODEL_E2E: '1'
+  extended-inference:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --ignore-scripts
+      - run: npm run build
+      - run: npx playwright install chromium --with-deps
+      - name: Fetch public-domain speech fixture
+        run: |
+          mkdir -p tests/fixtures
+          curl --fail --location --retry 2 'https://huggingface.co/datasets/Xenova/transformers.js-docs/resolve/main/jfk.wav' -o tests/fixtures/jfk.wav
+      - run: npm run test:e2e -- --grep 'real speaker and local assistant'
+        env:
+          EXTENDED_MODEL_E2E: '1'
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: inference-diagnostics
+          path: test-results

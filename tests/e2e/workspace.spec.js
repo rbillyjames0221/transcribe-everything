@@ -41,7 +41,7 @@ test('audio import, metadata, search, backup and restore',async({page})=>{
  await page.getByRole('button',{name:/Test audio/}).click();await expect(page.getByRole('heading',{name:'Test audio',exact:true})).toBeVisible();
 });
 test('real Whisper download, cache-only verification and speech recognition',async({page,context})=>{
- test.skip(!process.env.MODEL_E2E,'Model test is enabled in the inference CI job.');
+ test.skip(process.env.MODEL_E2E!=='1','Model test is enabled in the inference CI job.');
  await page.goto('/');await page.evaluate(async()=>{await navigator.serviceWorker.ready;});
  await page.getByRole('button',{name:'AI models',exact:true}).click();const pack=page.locator('.model').filter({has:page.getByRole('heading',{name:'Whisper Tiny',exact:true})});
  await pack.getByRole('button',{name:'Install',exact:true}).click();
@@ -53,4 +53,31 @@ test('real Whisper download, cache-only verification and speech recognition',asy
  await page.locator('#file-input').setInputFiles('tests/fixtures/jfk.wav');await expect(page.getByRole('heading',{name:'jfk',exact:true})).toBeVisible();
  await page.getByRole('button',{name:'Transcribe',exact:true}).click();await expect(page.getByText('Transcription saved locally.')).toBeVisible({timeout:180000});
  const text=await page.locator('.segment-text').evaluateAll(xs=>xs.map(x=>x.value).join(' '));expect(text.toLowerCase()).toMatch(/country|americans|ask/);
+});
+
+test('real speaker and local assistant model inference offline',async({page,context})=>{
+ test.skip(process.env.EXTENDED_MODEL_E2E!=='1','Run in extended inference CI.');
+ test.setTimeout(720000);
+ await page.goto('/');await page.evaluate(async()=>{await navigator.serviceWorker.ready;});
+ await page.getByRole('button',{name:'AI models',exact:true}).click();
+ for(const name of ['Whisper Tiny','Speaker detection','Local AI assistant']){
+  const pack=page.locator('.model').filter({has:page.getByRole('heading',{name,exact:true})});
+  await pack.getByRole('button',{name:'Install',exact:true}).click();
+  await expect(page.getByText(name+' loaded using cached model files.')).toBeVisible({timeout:300000});
+ }
+ await context.setOffline(true);await page.reload();
+ await page.getByRole('button',{name:'Recordings',exact:true}).first().click();
+ await page.locator('#file-input').setInputFiles('tests/fixtures/jfk.wav');
+ await expect(page.getByRole('heading',{name:'jfk',exact:true})).toBeVisible();
+ await page.getByRole('button',{name:'Transcribe',exact:true}).click();
+ await expect(page.getByText('Transcription saved locally.')).toBeVisible({timeout:180000});
+ await page.getByRole('button',{name:'Detect speakers',exact:true}).click();
+ await expect(page.getByText('Speaker labels saved.',{exact:false})).toBeVisible({timeout:180000});
+ const labels=await page.locator('.segment-speaker').evaluateAll(xs=>xs.map(x=>x.value));
+ expect(labels.some(x=>/^Speaker [0-9]+$/.test(x))).toBeTruthy();
+ await page.locator('#template').selectOption('Summary');
+ await page.locator('#custom-instructions').fill('Return only a short sentence of at most 25 words.');
+ await page.getByRole('button',{name:'Generate',exact:true}).click();
+ await expect(page.getByText('Generated note saved locally.')).toBeVisible({timeout:360000});
+ expect((await page.getByRole('textbox',{name:'Generated notes'}).inputValue()).trim().length).toBeGreaterThan(5);
 });
