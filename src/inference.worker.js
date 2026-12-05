@@ -1,11 +1,11 @@
 import {pipeline,env} from '@huggingface/transformers';
 import * as ort from 'onnxruntime-web';
 import {DiarizationPipeline} from 'diarization-js';
-import ortWasm from 'onnxruntime-web/dist/ort-wasm-simd-threaded.jsep.wasm?url';
+import ortWasm from '../node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.jsep.wasm?url';
 import {PACKS,RATE} from './core.js';
 env.allowLocalModels=false;env.useBrowserCache=true;
 ort.env.wasm.numThreads=1;
-ort.env.wasm.wasmPaths={wasm:new URL(ortWasm,self.location.href).href};
+ort.env.wasm.wasmPaths={wasm:ortWasm};
 if(env.backends?.onnx?.wasm){env.backends.onnx.wasm.numThreads=1;env.backends.onnx.wasm.wasmPaths=ort.env.wasm.wasmPaths;}
 let instance=null,loaded=null;const speakerCache='te-speaker-v1';
 const base='https://huggingface.co/briox/diarization-js-community-1/resolve/7f02c43a14eff6d4dea0a4f8099f1ca48eb163b8/';
@@ -36,6 +36,7 @@ async function handle(m){job=m.id;
   let result;
   if(m.action==='unload'){await unload();result=true;}
   else if(m.action==='install'){await load(m.pack,true);result=true;}
+  else if(m.action==='verify'){await load(m.pack,false);result=true;}
   else if(m.action==='asr'){
    const pipe=await load(m.pack,false);const opts={task:'transcribe',return_timestamps:true};
    if(m.language!=='auto'&&m.language!=='taglish')opts.language=m.language;

@@ -33,3 +33,5 @@ export async function readRange(r,start,end){
 export async function remove(id){return tx(['audio','recordings'],'readwrite',async t=>{const a=t.objectStore('audio');const keys=await req(a.index('recording').getAllKeys(id));for(const key of keys)a.delete(key);t.objectStore('recordings').delete(id);});}
 export async function wavParts(r){const parts=[];for(let i=0;i<r.nextSeq;i++){const c=await chunk(r.id,i);if(!c)throw new Error('Missing recording chunk');parts.push(c.data);}return parts;}
 export async function recover(){const records=await list();for(const r of records){if(r.status==='recording'||r.status==='importing'){r.status='recovered';await save(r);}if(r.status==='transcribing'){r.status='partial';await save(r);}}}
+
+export async function patch(id,patch){return tx(['recordings'],'readwrite',async t=>{const store=t.objectStore('recordings'),r=await req(store.get(id));if(!r)throw new Error('Recording not found');const value={...r,...(typeof patch==='function'?patch(r):patch),updated:Date.now()};await req(store.put(value));return value;});}

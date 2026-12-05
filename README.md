@@ -1,3 +1,50 @@
 # Transcribe Everything
 
-Offline-first speech workspace. See the implementation and release verification in the following commits.
+Offline-first recording, transcription and AI study/meeting workspace. No account, transcription API, or audio uploads. The web application is installable as a PWA; Capacitor packages the same code for Android and iOS.
+
+## Run
+
+Node 22+ is required.
+
+    npm install --ignore-scripts
+    npm test
+    npm run dev
+
+Open the localhost address for microphone access. Production:
+
+    npm run build
+    npm run preview
+
+Serve dist over HTTPS. Install a model explicitly in AI models, then use it offline. The initial model download requires internet. Use English, Filipino or automatic Taglish mode. Larger models can fail on low-memory devices. The app deliberately uses a shared single-thread WASM inference backend for compatibility.
+
+## Mobile
+
+    npm run mobile:android
+    npx cap open android
+
+Requires Android SDK and JDK 21. For iOS on macOS:
+
+    npm run mobile:ios
+    npx cap open ios
+
+Requires Xcode and CocoaPods; sign with your own Apple developer account for device distribution. GitHub Actions includes web and unsigned debug/simulator builds. Native shells use WebView microphone recording; they are not yet verified for real-device use and do not guarantee background recording.
+
+## What is implemented
+
+- Microphone capture to 16 kHz mono PCM, persisted in one-second IndexedDB transactions; pause/resume, bookmark, recording timer and level meter, local playback, interrupted recording recovery.
+- Audio/video import where supported by the platform decoder; multiple files; WAV export, timestamped TXT, Markdown, JSON, SRT, VTT.
+- Multilingual local Whisper models (Tiny, Base, Small), model download/cache verification, explicit offline inference, bounded ASR windows and resumable transcript checkpoints. Optional live partial transcription.
+- Local diarization using diarization-js (pyannote + WeSpeaker) for recordings up to 30 minutes; speaker renaming and transcript editing.
+- Local Qwen assistant with lecture reviewers, meeting minutes, summaries, quizzes, flashcards, translation, custom templates, source timestamp prompts and lexical retrieval across the library.
+- Local library search, favorites, folders, tags, notes, generated note editing, backup/restore, settings, storage persistence and offline PWA shell.
+- Android/iOS build scripts, Vercel config, CI and core tests.
+
+## Known limits / release gates
+
+This is an implementation, not a certified production release. There is no independent accuracy benchmark for Filipino/Taglish, no dedicated fine-tuned Taglish pack, and no native screen-lock/background recording service. Browser storage may be evicted. File import decodes in RAM; huge files may need splitting. WAV containers are limited to 4 GB. Diarization supports at most 30 minutes per task; persistent biometric speaker identification is not implemented. Generative outputs can be wrong, and long recordings produce section-by-section notes rather than a guaranteed exhaustive global summary. WebView offline models and mic permissions need physical device testing. No cloud sync, encrypted vault, true semantic embeddings, DOCX export, native TTS, or paid provider integration is claimed.
+
+See docs/RELEASE_CHECKLIST.md for outstanding release criteria. Model redistribution rights must be reviewed separately; the app downloads from original model sources rather than mirroring weights.
+
+## Privacy
+
+Audio and transcripts remain local. The app uses network access only for its own assets and explicit AI pack installation. Record with informed consent and follow local recording laws. Backups contain unencrypted recordings and transcripts; store them securely.
