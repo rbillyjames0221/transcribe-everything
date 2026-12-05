@@ -4,7 +4,12 @@ export const PACKS=[
  {id:'base',name:'Whisper Base',model:'Xenova/whisper-base',kind:'asr',detail:'Balanced · multilingual · approximately 80 MB'},
  {id:'small',name:'Whisper Small',model:'Xenova/whisper-small',kind:'asr',detail:'Higher capacity · multilingual · approximately 250 MB'},
  {id:'speakers',name:'Speaker detection',kind:'speaker',detail:'Pyannote + WeSpeaker · approximately 34 MB'},
- {id:'assistant',name:'Local AI assistant',model:'onnx-community/Qwen2.5-0.5B-Instruct',kind:'llm',detail:'Qwen 0.5B · approximately 512 MB · quality varies'}
+ {id:'assistant',name:'Local AI assistant',model:'onnx-community/SmolLM2-135M-Instruct-ONNX-MHA',kind:'llm',detail:'Lightweight SmolLM2 · ~137 MB weights · English-oriented',sha256:'d5754584650dbbadc2b9d340e2881c51fb0f38c485b0387c04cbf5935a2d4041'},
+ {id:'assistant-qwen',name:'Multilingual AI assistant',model:'onnx-community/Qwen2.5-0.5B-Instruct-ONNX-MHA',kind:'llm',detail:'Qwen 0.5B · advanced, experimental · higher memory'},
+ {id:'embeddings',name:'Semantic search',model:'Xenova/multilingual-e5-small',kind:'embedding',detail:'Multilingual E5 · ~118 MB weights',sha256:'f80102d3f2a1229f387d3c81909990d8945513e347b0eab049f7de3c6f98c193'},
+ {id:'medium',name:'Whisper Medium',model:'Xenova/whisper-medium',kind:'asr',detail:'Advanced · high memory · experimental'},
+ {id:'turbo',name:'Whisper Large V3 Turbo',model:'onnx-community/whisper-large-v3-turbo',kind:'asr',detail:'Advanced · high memory · experimental'},
+ {id:'large',name:'Whisper Large V3',model:'Xenova/whisper-large-v3',kind:'asr',detail:'Maximum capacity · desktop-class memory · experimental'}
 ];
 export const LANGS=[['auto','Auto detect'],['en','English'],['tl','Filipino / Tagalog'],['taglish','Taglish (automatic multilingual)'],['ja','Japanese'],['ko','Korean'],['zh','Chinese'],['es','Spanish'],['fr','French'],['de','German'],['id','Indonesian'],['vi','Vietnamese'],['ar','Arabic'],['hi','Hindi'],['th','Thai'],['pt','Portuguese'],['ru','Russian']];
 export const TEMPLATES={

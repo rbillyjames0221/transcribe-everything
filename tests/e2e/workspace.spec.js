@@ -77,6 +77,7 @@ test('real speaker and local assistant model inference offline',async({page,cont
  const labels=await page.locator('.segment-speaker').evaluateAll(xs=>xs.map(x=>x.value));
  expect(labels.some(x=>/^Speaker [0-9]+$/.test(x))).toBeTruthy();
  await page.locator('#template').selectOption('Summary');
+ await page.locator('#assistant-choice').selectOption('assistant');
  await page.locator('#custom-instructions').fill('Return only a short sentence of at most 25 words.');
  await page.getByRole('button',{name:'Generate',exact:true}).click();
  await expect(page.getByText('Generated note saved locally.')).toBeVisible({timeout:360000});

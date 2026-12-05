@@ -1,0 +1,3 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {extractiveNotes,importantSegments} from '../src/notes.js';
+test('extractive notes cite actual text and avoid invented decisions',()=>{const s=[{start:5,end:8,text:'We agreed to test the app.'},{start:12,end:14,text:'Kailangan tapusin by Friday.'}];const t=extractiveNotes(s,'Meeting minutes');assert.match(t,/00:00:05.*We agreed/);assert.match(t,/00:00:12.*Kailangan/);assert.match(t,/Possible decisions/);assert.match(extractiveNotes(s,'Question','unrelated'),/No matching source evidence/);});
+test('source excerpts de-duplicate',()=>{assert.equal(importantSegments([{start:0,text:'Hello world'},{start:1,text:'Hello world'}]).length,1)});
